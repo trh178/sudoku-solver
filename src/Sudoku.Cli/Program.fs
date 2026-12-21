@@ -10,26 +10,11 @@ let private usage =
     + "solve <puzzle number>: solve a puzzle from the pool (1-based)\n"
     + "generate: select a random puzzle from the pool"
 
-let private inputErrorMessage = function
-    | InvalidLength length -> $"Expected 81 digits, received {length}."
-    | InvalidCharacter (position, character) -> $"Invalid character '{character}' at position {position}. Use digits 0–9."
-    | DuplicateGiven (region, index, digit) -> $"Duplicate clue {digit} in {region} {index}."
-
-let private solveErrorMessage = function
-    | InvalidInput error -> inputErrorMessage error
-    | NoSolution -> "The puzzle has no solution."
-    | WorkLimitExceeded -> "The solver reached its work limit before finding a solution."
-
-let private poolErrorMessage = function
-    | EmptyPool -> "The puzzle pool is empty."
-    | InvalidPuzzleLine (line, error) -> $"Invalid puzzle on pool line {line}. {inputErrorMessage error}"
-    | InvalidPuzzleNumber number -> $"Puzzle number {number} is outside the puzzle pool."
-
 let readPool path =
     try
         File.ReadLines path
         |> PuzzlePool.parse
-        |> Result.mapError poolErrorMessage
+        |> Result.mapError ErrorMessages.pool
     with
     | :? IOException as ex -> Error $"Unable to read puzzle pool: {ex.Message}"
     | :? UnauthorizedAccessException as ex -> Error $"Unable to read puzzle pool: {ex.Message}"
@@ -46,7 +31,7 @@ let run (input: TextReader) (output: TextWriter) (errors: TextWriter)
             errors.WriteLine message
             1
 
-    let solve puzzle = Sudoku.solve puzzle |> Result.mapError solveErrorMessage
+    let solve puzzle = Sudoku.solve puzzle |> Result.mapError ErrorMessages.solve
 
     match args with
     | [| "solve" |] -> input.ReadLine() |> solve |> printResult
@@ -54,13 +39,13 @@ let run (input: TextReader) (output: TextWriter) (errors: TextWriter)
         match Int32.TryParse number with
         | true, n ->
             loadPool ()
-            |> Result.bind (PuzzlePool.puzzleAt n >> Result.mapError poolErrorMessage)
+            |> Result.bind (PuzzlePool.puzzleAt n >> Result.mapError ErrorMessages.pool)
             |> Result.bind solve
             |> printResult
         | _ -> printResult (Error "Puzzle number must be an integer.")
     | [| "generate" |] ->
         loadPool ()
-        |> Result.bind (PuzzlePool.generate chooseIndex >> Result.mapError poolErrorMessage)
+        |> Result.bind (PuzzlePool.generate chooseIndex >> Result.mapError ErrorMessages.pool)
         |> printResult
     | [||] | [| "help" |] | [| "--help" |] -> printResult (Ok usage)
     | [| "version" |] | [| "--version" |] ->

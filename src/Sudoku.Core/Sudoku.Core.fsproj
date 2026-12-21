@@ -6,5 +6,6 @@
     <InternalsVisibleTo Include="Sudoku.Tests" />
     <Compile Include="Sudoku.fs" />
     <Compile Include="PuzzlePool.fs" />
+    <Compile Include="ErrorMessages.fs" />
   </ItemGroup>
 </Project>
