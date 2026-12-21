@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sudoku.Cli/Sudoku.Cli.fsproj" />
+    <Project Path="src/Sudoku.Core/Sudoku.Core.fsproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sudoku.Tests/Sudoku.Tests.fsproj" />
+  </Folder>
+</Solution>
