@@ -1,53 +1,20 @@
-Sudoku in Haskell
-=================
+# Sudoku Solver
 
-This project started as a simple sudoku solver written in Haskell.  
+A revival of the original 2013 Haskell Sudoku solver, preserving its human-style constraint-based solving approach.
 
-I wanted to try an approach more like a human would think about solving a sudoku board.  I did *not* want to just write a brute force solver.  The result is a solver that uses the basic constraints that I personally think about when solving a board.  Since the basic solver is pretty much complete, I have turned it into a web service and put it live on Heroku.
+The planned implementation uses F# and .NET for the solver, an AWS-hosted HTTP API, and a mobile-friendly browser SPA that recognizes Sudoku puzzles using the phone's camera.
 
-## To use the program as it stands now ##
+Development is currently in the planning and repository setup phase. See [PLAN.md](PLAN.md) for the architecture, proposed technology choices, AWS cost estimates and milestones.
 
-Clone the repo.  Make sure you have GHC 7.6.2 installed (haven't checked it with other versions yet).  In the cloned directory, do one of th following: 
+## Repository structure
 
-### solve puzzle from sample file (refer to puzzle1 for format) ###
+| Directory | Purpose |
+| --- | --- |
+| [original/](original/) | Complete original Haskell project, including its [README](original/README.md). |
+| [puzzles/](puzzles/) | Puzzle fixtures and the 244-puzzle pool for the revived solver. |
+| [src/](src/) | Planned F# solver library, CLI and API. |
+| [tests/](tests/) | Planned automated tests. |
+| [web/](web/) | Planned browser SPA and camera recognition. |
+| [infra/](infra/) | Planned AWS infrastructure and deployment. |
 
-    runhaskell sudoku-test.hs solve < puzzles/sample-puzzles/puzzle1
-    runhaskell sudoku-test.hs solve < puzzles/sample-puzzles/puzzle1 > out
-    diff out puzzles/sample-solutions/solution1
-
-*OR*
-
-### solve puzzle that is already in the puzzle pool ###
-
-    runhaskell sudoku-test.hs solve 1
-    runhaskell sudoku-test.hs solve 5
-
-*OR*
-
-### generate random puzzle ###
-
-    runhaskell sudoku-test.hs generate
-
-### to run the web services 
-
-    cabal build
-    ./dist/build/sudoku/sudoku
-
-There should now be a local server running on port 3000. Make the following example requests in a web browser:
-
-    <server ip>:3000/generate
-
-... now copy that puzzle that it generated (without the " " marks) ...
-
-    <server ip>:3000/solve/<string representing puzzle> (paste it in there!)
-
-### also live on Heroku
-
-The service should be live here for anyone to use.
-
-    stormy-brushlands-9203.herokuapp.com/generate
-    stormy-brushlands-9203.herokuapp.com/solve/<string representing puzzle>
-
-*Lastly*
-
-Questions/Comments/Concerns, just ask!
+The original project and its usage instructions are preserved together. The revived implementation directories are prepared for development.

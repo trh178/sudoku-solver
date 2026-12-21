@@ -4,3 +4,15 @@ out
 sudoku
 dist/
 
+# .NET
+bin/
+obj/
+TestResults/
+
+# Web
+node_modules/
+.vite/
+
+# AWS SAM
+.aws-sam/
+
