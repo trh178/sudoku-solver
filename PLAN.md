@@ -1,6 +1,6 @@
 # Sudoku Solver Revival
 
-**Reviewed and approved.** The repository reorganization is merged. Phase 1 (F# solver and CLI) is complete and ready for review. The API and browser app follow in later phases.
+**Reviewed and approved.** The F# solver and CLI (phase 1) are merged. Phase 2 (local HTTP API and Lambda package) is complete and ready for review. The browser app and hosted release follow in later phases.
 
 ## 1. Goals
 
@@ -126,16 +126,16 @@ flowchart TD
     Gateway -->|Solution or error| Grid
 ```
 
-The CLI and Lambda will use the same solver library. Recognition runs on the phone, and the API receives the confirmed digit string. This makes the backend stateless and keeps photos on the user's device.
+The CLI and API use the same solver library. The ASP.NET Core API runs locally with Kestrel and in Lambda with the AWS hosting adapter. Recognition runs on the phone, and the API receives the confirmed digit string. This makes the backend stateless and keeps photos on the user's device.
 
-### API contract for review
+### API contract
 
 | Method and path | Request | Successful response |
 | --- | --- | --- |
 | `POST /solve` | `{"puzzle":"<81 digits>"}` | `{"solution":"<81 digits>"}` |
 | `GET /generate` | None | `{"puzzle":"<81 digits>"}` |
 
-- `400` for malformed input or inconsistent givens, `422` if there is no solution, and `503` if a bounded solve exhausts its work limit. Return structured JSON errors with a stable code and readable message.
+- `400` for malformed input or inconsistent givens, `413` for requests larger than 2,048 bytes, `415` for an unsupported media type, `422` if there is no solution, and `503` if a bounded solve exhausts its work limit or the puzzle pool is unavailable. Errors return JSON with a stable code and readable message. The API defaults to 1,000 solver work units per solve.
 - Consider a small optional compatibility route, `GET /solve/{puzzle}`, matching the original Scotty service. If backward compatibility matters, we can preserve the old JSON string responses too or version the new API routes.
 - Expose an optional technique summary later if we want to show whether a solution required hidden singles, subsets or guesses.
 
@@ -232,6 +232,8 @@ LICENSE                                      original project license
 The camera/OCR prototype can begin independently as soon as its input/output contract is agreed, since it does not depend on the F# solver. The milestones keep the original project usable while we solve the newer problems.
 
 Phase 1 verification passed 297 automated tests, including all six known solutions, valid solutions for all 244 original pool puzzles, rule-level tests, bounded backtracking and packaged CLI invocation. Release coverage measured 100% line coverage in `Sudoku.Core` and 99.2% across the solver and CLI.
+
+Phase 2 verification passed 332 automated tests, including 35 new API tests, all six sample solutions through HTTP, and all 244 pool puzzles within the API work limit. The local Kestrel server and official AWS .NET 10 Lambda runtime emulator both passed smoke tests. The emulator verified the published Linux x64 package, base64 request decoding, structured errors and a hard puzzle under the proposed 512 MB memory limit. The SAM template passed CloudFormation lint validation. No AWS resources are required for these checks.
 
 ## 9. Agreed direction and remaining implementation decisions
 

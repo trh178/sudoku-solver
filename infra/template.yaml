@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Sudoku solver HTTP API for personal use
+
+Parameters:
+  WebOrigin:
+    Type: String
+    Default: http://localhost:5173
+    Description: Browser SPA origin, without a trailing slash
+  SolveWorkLimit:
+    Type: Number
+    Default: 1000
+    MinValue: 1
+    MaxValue: 1000
+    Description: Maximum number of solver work units per API request
+
+Resources:
+  SudokuHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefinitionBody:
+        openapi: '3.0.1'
+        info:
+          title: Sudoku HTTP API
+          version: '1.0'
+        paths: {}
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref WebOrigin
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 1
+        ThrottlingBurstLimit: 3
+
+  SudokuApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-api'
+      RetentionInDays: 7
+
+  SudokuApi:
+    Type: AWS::Serverless::Function
+    DependsOn: SudokuApiLogGroup
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      Runtime: dotnet10
+      Handler: Sudoku.Api
+      Architectures: [x86_64]
+      CodeUri: ../src/Sudoku.Api/bin/Release/net10.0/linux-x64/publish/
+      MemorySize: 512
+      Timeout: 5
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          Sudoku__WorkLimit: !Ref SolveWorkLimit
+          Sudoku__WebOrigin: !Ref WebOrigin
+      Events:
+        Solve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SudokuHttpApi
+            Path: /solve
+            Method: POST
+            PayloadFormatVersion: '2.0'
+        Generate:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SudokuHttpApi
+            Path: /generate
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+Outputs:
+  ApiUrl:
+    Description: HTTPS base URL of the Sudoku HTTP API
+    Value: !Sub 'https://${SudokuHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
