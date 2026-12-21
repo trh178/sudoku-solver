@@ -1,6 +1,6 @@
 # Sudoku Solver Revival
 
-**Reviewed and approved.** Implementation begins after the repository reorganization is reviewed and merged.
+**Reviewed and approved.** The repository reorganization is merged. Phase 1 (F# solver and CLI) is complete and ready for review. The API and browser app follow in later phases.
 
 ## 1. Goals
 
@@ -68,7 +68,7 @@ type Board = Cell list
 | TypeScript | Good. Discriminated unions, readonly arrays and functional patterns can approximate the design. | Node.js Lambda runtime and one language for backend and web app. More changes to express the Haskell idioms. |
 | Python | Moderate. Concise list operations and pattern matching, with less static type enforcement. | Simple local execution and managed Lambda runtime. More changes to preserve the original type model. |
 
-Local inspection found .NET SDK 9.0.306 (including F# Interactive), Node.js 24 through Codex's bundled runtime, and no GHC/Stack on PATH. Installing the supported .NET 10 SDK is the proposed prerequisite for the revived solver. We can run F# snippets with `dotnet fsi`, and build and execute projects with `dotnet build` and `dotnet run`. [F# Interactive](https://learn.microsoft.com/en-us/dotnet/fsharp/tools/fsharp-interactive)
+The supported .NET 10 SDK was installed during phase 1. We can run F# snippets with `dotnet fsi`, and build, execute and test projects with `dotnet build`, `dotnet run` and `dotnet test`. [F# Interactive](https://learn.microsoft.com/en-us/dotnet/fsharp/tools/fsharp-interactive)
 
 For the web app, use TypeScript, Vite and ordinary HTML/CSS. This keeps the UI small and gives us access to browser video, image processing and OCR libraries. The same static web build will work in desktop and mobile browsers. Install a normal Node.js distribution with npm when we begin the web phase. A heavier SPA framework is unnecessary for one screen.
 
@@ -230,6 +230,8 @@ LICENSE                                      original project license
 | 5. AWS release | HTTPS web app and API | Infrastructure deploys repeatably, the Free plan subscription and cost controls are verified, and the measured estimate remains below the proposed $1/month budget for personal use. A physical phone can open the website in its browser, capture a puzzle, correct it and obtain the valid solution from AWS. Validate on iOS Safari and Android Chrome where devices are available, and document which devices were actually tested. |
 
 The camera/OCR prototype can begin independently as soon as its input/output contract is agreed, since it does not depend on the F# solver. The milestones keep the original project usable while we solve the newer problems.
+
+Phase 1 verification passed 297 automated tests, including all six known solutions, valid solutions for all 244 original pool puzzles, rule-level tests, bounded backtracking and packaged CLI invocation. Release coverage measured 100% line coverage in `Sudoku.Core` and 99.2% across the solver and CLI.
 
 ## 9. Agreed direction and remaining implementation decisions
 
