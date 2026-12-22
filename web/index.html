@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f6f4" />
+    <title>Sudoku Solver</title>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span>
+          </span>
+          <h1>Sudoku Solver</h1>
+        </div>
+        <button class="button button-outline random-button" id="random" type="button">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3M18 15l3 3-3 3M3 18h3c2.4 0 4.1-2.7 5-5M13 9c1.2-1.8 2.8-3 5-3h3m-3-3 3 3-3 3"/></svg>
+          <span id="random-label">Random puzzle</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-panel" aria-label="Puzzle">
+        <div class="board-heading">
+          <h2 id="board-title">Enter puzzle</h2>
+          <span class="clue-count" id="clue-count">0 clues</span>
+        </div>
+        <div id="board" class="board" role="grid" aria-label="Sudoku grid" aria-rowcount="9" aria-colcount="9" aria-describedby="status"></div>
+        <div class="board-footer">
+          <p class="status" id="status" role="status" aria-live="polite">Tap a cell, then choose a digit.</p>
+          <div class="legend" id="legend" hidden>
+            <span><span class="legend-dot clue-dot"></span>Clues</span>
+            <span><span class="legend-dot solution-dot"></span>Solution</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="controls-panel" aria-label="Puzzle controls">
+        <div class="keypad-heading">
+          <h2>Enter a digit</h2>
+          <span id="selected-cell" class="selected-cell">Row 1 · Column 1</span>
+        </div>
+        <div id="keypad" class="keypad" role="group" aria-label="Number keypad"></div>
+
+        <div class="solve-actions">
+          <button id="solve" class="button button-primary" type="button">Solve puzzle</button>
+          <div class="secondary-actions">
+            <button id="edit" class="button button-quiet" type="button" hidden>Edit puzzle</button>
+            <button id="clear" class="button button-quiet" type="button">Clear board</button>
+          </div>
+        </div>
+
+        <div class="transfer-actions">
+          <details id="paste-panel" class="paste-panel">
+            <summary>Paste puzzle</summary>
+            <label for="paste-input">81-digit puzzle</label>
+            <textarea id="paste-input" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="000260701…" aria-describedby="paste-help paste-error"></textarea>
+            <p id="paste-help" class="field-help">Use 0 for blank cells. Whitespace is ignored.</p>
+            <p id="paste-error" class="field-error" role="alert" hidden></p>
+            <button id="load-puzzle" class="button button-outline" type="button">Load puzzle</button>
+          </details>
+
+          <div class="copy-actions">
+            <button id="copy-input" class="button button-outline" type="button">Copy input</button>
+            <button id="copy-solution" class="button button-outline" type="button" disabled>Copy solution</button>
+          </div>
+          <div id="copy-fallback" class="copy-fallback" hidden>
+            <label for="copy-output">Select and copy the puzzle line</label>
+            <textarea id="copy-output" readonly rows="3" spellcheck="false"></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
