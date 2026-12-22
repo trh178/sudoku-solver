@@ -1,6 +1,11 @@
 import { defineConfig } from "vitest/config";
+import { viteStaticCopy } from "vite-plugin-static-copy";
 
 export default defineConfig({
+  plugins: [viteStaticCopy({ targets: [
+    { src: "node_modules/@techstark/opencv-js/dist/opencv.js", dest: "ocr", rename: { stripBase: true } },
+    { src: "node_modules/@techstark/opencv-js/LICENSE", dest: "ocr/notices", rename: { stripBase: true, name: "opencv-LICENSE" } },
+  ] })],
   server: {
     host: "127.0.0.1",
     port: 5173,

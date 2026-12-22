@@ -1,0 +1,5 @@
+# Labeled Sudoku photographs
+
+These 20 test-only photographs come from the v2 test split of Baptiste Wicht's [Sudoku Dataset](https://github.com/wichtounet/sudoku_dataset), released under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Grid outlines were contributed by Lars (@panexe). The dataset is described in Baptiste Wicht and Jean Hennebert, *Camera-based Sudoku recognition with deep belief network*, SoCPaR 2014.
+
+The sample contains every second image of the 40-image v2 test archive, sorted by numeric image ID. The photos were converted to upright RGB JPEGs at a maximum of 1,200 pixels on either axis (quality 88). Image 1024 had an incorrect EXIF rotation for the printed digits, which was corrected. `labels.json` contains the original puzzle labels, camera models and normalized outline coordinates adjusted for the rotation. These fixtures exercise real newspaper print, different cameras, skew, shadows, blur and color variation. They are excluded from the production web bundle.

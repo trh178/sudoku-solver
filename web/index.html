@@ -28,7 +28,13 @@
       <section class="board-panel" aria-label="Puzzle">
         <div class="board-heading">
           <h2 id="board-title">Enter puzzle</h2>
-          <span class="clue-count" id="clue-count">0 clues</span>
+          <div class="board-heading-actions">
+            <span class="clue-count" id="clue-count">0 clues</span>
+            <button id="scan" class="button button-outline scan-button" type="button">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7h4l1.4-2h6.2l1.4 2h4A1.5 1.5 0 0 1 22 8.5v10a1.5 1.5 0 0 1-1.5 1.5h-17A1.5 1.5 0 0 1 2 18.5v-10A1.5 1.5 0 0 1 3.5 7Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+              Scan puzzle
+            </button>
+          </div>
         </div>
         <div id="board" class="board" role="grid" aria-label="Sudoku grid" aria-rowcount="9" aria-colcount="9" aria-describedby="status"></div>
         <div class="board-footer">
@@ -41,6 +47,18 @@
       </section>
 
       <section class="controls-panel" aria-label="Puzzle controls">
+        <section id="scan-review" class="scan-review" aria-labelledby="scan-review-title" hidden>
+          <h2 id="scan-review-title">Review scan</h2>
+          <div class="scan-review-details">
+            <button id="scan-photo-zoom" class="scan-photo-preview" type="button" aria-label="View scanned photo">
+              <img id="scan-review-photo" alt="Rectified photo of the original Sudoku grid" />
+            </button>
+            <div class="scan-review-info">
+              <p id="scan-review-help" class="field-help"></p>
+              <button id="confirm-scan" class="button button-primary" type="button">Confirm puzzle</button>
+            </div>
+          </div>
+        </section>
         <div class="keypad-heading">
           <h2>Enter a digit</h2>
           <span id="selected-cell" class="selected-cell">Row 1 · Column 1</span>
@@ -76,6 +94,58 @@
         </div>
       </section>
     </main>
+
+    <dialog id="scan-dialog" class="scan-dialog" aria-labelledby="scan-title">
+      <div class="dialog-heading">
+        <h2 id="scan-title">Scan a Sudoku</h2>
+        <button id="scan-close" class="button button-quiet" type="button">Close</button>
+      </div>
+      <p id="scan-status" class="scan-status" role="status" aria-live="polite"></p>
+      <section id="scan-source" class="scan-source">
+        <button id="scan-start-camera" class="button button-primary" type="button">Start camera</button>
+        <div class="scan-source-actions">
+          <button id="scan-native-button" class="button button-outline" type="button">Take photo</button>
+          <button id="scan-file-button" class="button button-outline" type="button">Choose image</button>
+        </div>
+        <input id="scan-native-input" type="file" accept="image/*" capture="environment" hidden />
+        <input id="scan-file-input" type="file" accept="image/*" hidden />
+        <p class="field-help">Printed 9×9 puzzles work best. Photos stay on your device.</p>
+      </section>
+      <section id="scan-live" hidden>
+        <div class="camera-view">
+          <video id="scan-video" autoplay muted playsinline></video>
+          <div class="camera-guide" aria-hidden="true"></div>
+        </div>
+        <button id="scan-capture" class="button button-primary scan-stage-button" type="button" disabled>Capture photo</button>
+      </section>
+      <section id="scan-crop" hidden>
+        <div class="crop-tools">
+          <button id="scan-rotate-left" class="button button-outline" type="button">Rotate left</button>
+          <button id="scan-rotate-right" class="button button-outline" type="button">Rotate right</button>
+        </div>
+        <div id="scan-crop-view" class="crop-view">
+          <canvas id="scan-canvas" aria-label="Sudoku photo"></canvas>
+          <svg class="crop-outline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polygon id="scan-polygon" points=""></polygon>
+          </svg>
+          <button class="corner-handle" type="button" data-corner="0" aria-label="Top left corner"></button>
+          <button class="corner-handle" type="button" data-corner="1" aria-label="Top right corner"></button>
+          <button class="corner-handle" type="button" data-corner="2" aria-label="Bottom right corner"></button>
+          <button class="corner-handle" type="button" data-corner="3" aria-label="Bottom left corner"></button>
+        </div>
+        <p class="field-help">Drag each corner onto the outer grid border. Use the rotate buttons if the digits are sideways.</p>
+        <button id="scan-read" class="button button-primary scan-stage-button" type="button">Read puzzle</button>
+      </section>
+      <button id="scan-retake" class="button button-quiet scan-stage-button" type="button" hidden>Choose another photo</button>
+    </dialog>
+
+    <dialog id="scan-photo-dialog" class="scan-dialog photo-dialog" aria-labelledby="scan-photo-title">
+      <div class="dialog-heading">
+        <h2 id="scan-photo-title">Original photo</h2>
+        <button id="scan-photo-close" class="button button-quiet" type="button">Close</button>
+      </div>
+      <img id="scan-full-photo" alt="Full rectified photo of the original Sudoku grid" />
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
