@@ -2,7 +2,7 @@
 
 A revival of the original 2013 Haskell Sudoku solver, preserving its human-style constraint-based solving approach.
 
-The revived solver, command-line interface and HTTP API use F# and .NET 10. Upcoming phases will add a mobile-friendly browser SPA that recognizes Sudoku puzzles using the phone's camera and deploy the system to AWS.
+The revived solver, command-line interface and HTTP API use F# and .NET 10. The mobile-friendly TypeScript SPA supports manual entry, random puzzles and solving. Upcoming phases will add camera recognition and deploy the system to AWS.
 
 See [PLAN.md](PLAN.md) for the architecture, AWS cost estimates and implementation milestones.
 
@@ -68,6 +68,48 @@ The solve request accepts at most 2,048 bytes of JSON. Errors have the shape `{"
 
 The API defaults to 1,000 solver work units per request, which the regression tests verify is enough for all 244 original pool puzzles. CORS permits the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. ASP.NET configuration keys `Sudoku:WorkLimit` and `Sudoku:WebOrigin` can be supplied on the command line or set through environment variables `Sudoku__WorkLimit` and `Sudoku__WebOrigin`.
 
+## Run the web app locally
+
+Install [Node.js LTS](https://nodejs.org/) with npm (Node.js 26 was used during development). Start the API in one PowerShell window and leave it running.
+
+```powershell
+dotnet run --project src/Sudoku.Api -- --urls http://127.0.0.1:5080
+```
+
+From the repository root in a second window, install the locked web dependencies and start the Vite development server.
+
+```powershell
+Set-Location web
+npm ci
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and enter a puzzle using the grid and keypad, paste an 81-digit puzzle, or select **Random puzzle**. Use the arrow keys and digits on a physical keyboard (Backspace/Delete or 0 erases a clue). Duplicate clues are highlighted, and solving is available when the conflicts are corrected. The solved grid distinguishes entered clues from calculated digits. You can copy either line or edit the original clues and solve again.
+
+Vite proxies `/api/solve` and `/api/generate` to the local API at `127.0.0.1:5080`. If the API is running on a different port, set `SUDOKU_API_PROXY_TARGET` before starting Vite. To try the manual-entry app on a phone connected to the same local network, start Vite with `npm run dev -- --host 0.0.0.0` and open the network URL that Vite prints. The proxy lets the API stay on the computer's loopback address.
+
+### Web tests and build
+
+Run these commands in the `web` directory:
+
+```powershell
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser suite starts the real F# API on port 5081 and the production-built SPA on port 5174. Tests cover manual entry, pasted fixtures, generation, solving, editing, copying, conflicts, API errors and canceled requests. It runs in desktop Chromium and a touch-enabled Android phone emulation. The existing .NET test suite is run separately with `dotnet test` from the repository root.
+
+The production build emits static files under `web/dist/`. To preview that build locally with the default API proxy, run `npm run preview` and open the printed URL. When hosting the SPA, set `VITE_API_BASE_URL` to the deployed API's HTTPS base URL before building, for example:
+
+```powershell
+$env:VITE_API_BASE_URL = 'https://example.execute-api.us-east-1.amazonaws.com'
+npm run build
+```
+
+Set the API's deployed `WebOrigin` parameter to the hosted SPA origin. The web app uses the configured API base URL directly in that build.
+
 ## Package and test the AWS Lambda API
 
 The API runs with the managed .NET 10 Lambda runtime and API Gateway HTTP API payload format 2.0 using the AWS ASP.NET Core hosting adapter. The Lambda handler is the executable assembly `Sudoku.Api`.
@@ -109,7 +151,7 @@ Compress-Archive -Path "$publish/*" -DestinationPath 'src/Sudoku.Api/bin/Release
 | [src/Sudoku.Cli/](src/Sudoku.Cli/) | F# command-line interface. |
 | [src/Sudoku.Api/](src/Sudoku.Api/) | Local HTTP API and Lambda entry point. |
 | [tests/Sudoku.Tests/](tests/Sudoku.Tests/) | Automated solver, rule, pool, CLI and HTTP integration tests. |
-| [web/](web/) | Planned browser SPA and camera recognition. |
+| [web/](web/) | TypeScript manual-entry SPA, web tests and planned camera recognition. |
 | [infra/](infra/) | AWS SAM API infrastructure, event fixtures and Lambda emulator smoke test. |
 
 The original project and its usage instructions are preserved together.

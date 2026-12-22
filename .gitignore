@@ -12,6 +12,10 @@ TestResults/
 # Web
 node_modules/
 .vite/
+web/test-results/
+web/playwright-report/
+web/.env.local
+web/.env.*.local
 
 # AWS SAM
 .aws-sam/

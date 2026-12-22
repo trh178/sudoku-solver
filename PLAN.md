@@ -1,6 +1,6 @@
 # Sudoku Solver Revival
 
-**Reviewed and approved.** The F# solver and CLI (phase 1) are merged. Phase 2 (local HTTP API and Lambda package) is complete and ready for review. The browser app and hosted release follow in later phases.
+**Reviewed and approved.** The F# solver, CLI, HTTP API and Lambda package (phases 1 and 2) are merged. Phase 3 (manual-entry browser SPA) is complete and ready for review. Camera recognition and the hosted release follow in phases 4 and 5.
 
 ## 1. Goals
 
@@ -184,6 +184,8 @@ The user flow consists of five steps.
 4. Tap **Solve** to send the confirmed 81-digit input to the API.
 5. Show the result in the same grid and allow copying the input and solution lines, clearing the board, or trying another puzzle.
 
+The phase 3 SPA implements the manual-entry portion with a responsive 9×9 grid, touch keypad, keyboard navigation, 81-digit paste, duplicate-clue highlighting, random puzzles, solving and separate copy actions for the original input and solution. The browser uses the F# HTTP API through Vite's local proxy in development, or a configured HTTPS API URL in the production build. Editing or clearing the board cancels pending requests so an outdated response cannot replace the user's changes.
+
 ### Camera and image recognition
 
 Start with a small prototype using real phone photographs. The recognition pipeline is the largest uncertainty in the project.
@@ -234,6 +236,8 @@ The camera/OCR prototype can begin independently as soon as its input/output con
 Phase 1 verification passed 297 automated tests, including all six known solutions, valid solutions for all 244 original pool puzzles, rule-level tests, bounded backtracking and packaged CLI invocation. Release coverage measured 100% line coverage in `Sudoku.Core` and 99.2% across the solver and CLI.
 
 Phase 2 verification passed 332 automated tests, including 35 new API tests, all six sample solutions through HTTP, and all 244 pool puzzles within the API work limit. The local Kestrel server and official AWS .NET 10 Lambda runtime emulator both passed smoke tests. The emulator verified the published Linux x64 package, base64 request decoding, structured errors and a hard puzzle under the proposed 512 MB memory limit. The SAM template passed CloudFormation lint validation. No AWS resources are required for these checks.
+
+Phase 3 verification passed 61 TypeScript unit tests and 24 production-build browser tests using the real local F# API, desktop Chromium and a touch-enabled Android phone emulation. All 332 .NET regression tests also passed. The phone and desktop layouts were inspected, including a narrow 320-pixel viewport check. Physical phone testing is planned for the camera and release phases.
 
 ## 9. Agreed direction and remaining implementation decisions
 
