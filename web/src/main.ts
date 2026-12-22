@@ -1,6 +1,7 @@
 import "./styles.css";
 import { createApi } from "./api";
 import { EMPTY_PUZZLE, findConflicts, moveSelection, parsePuzzle, replaceDigit, sharesRegion } from "./puzzle";
+import { setupScanDialog } from "./scan/dialog";
 
 function element<T extends HTMLElement>(id: string): T {
   const found = document.getElementById(id);
@@ -27,6 +28,12 @@ const pasteInput = element<HTMLTextAreaElement>("paste-input");
 const pasteError = element("paste-error");
 const copyFallback = element("copy-fallback");
 const copyOutput = element<HTMLTextAreaElement>("copy-output");
+const scanReview = element("scan-review");
+const scanReviewPhoto = element<HTMLImageElement>("scan-review-photo");
+const scanReviewHelp = element("scan-review-help");
+const confirmScan = element<HTMLButtonElement>("confirm-scan");
+const photoDialog = element<HTMLDialogElement>("scan-photo-dialog");
+const fullPhoto = element<HTMLImageElement>("scan-full-photo");
 
 type Tone = "info" | "success" | "error";
 type RequestKind = "solve" | "generate";
@@ -40,6 +47,7 @@ let puzzle = EMPTY_PUZZLE;
 let solution: string | null = null;
 let selected = 0;
 let pending: PendingRequest | null = null;
+let review: { uncertain: Set<number> } | null = null;
 let notice = { text: entryInstruction, tone: "info" as Tone };
 const cells: HTMLButtonElement[] = [];
 
@@ -67,6 +75,7 @@ function render(): void {
     const kind = puzzle.charAt(index) !== "0" ? "clue" : solution ? "solution" : "empty";
     const value = kind === "empty" ? "empty" : `${kind} ${digit}`;
     const conflicting = conflicts.has(index);
+    const uncertain = review?.uncertain.has(index) ?? false;
     const row = Math.floor(index / 9) + 1;
     const column = index % 9 + 1;
 
@@ -76,10 +85,11 @@ function render(): void {
     cell.classList.toggle("is-selected", index === selected);
     cell.classList.toggle("is-peer", index !== selected && sharesRegion(index, selected));
     cell.classList.toggle("has-conflict", conflicting);
+    cell.classList.toggle("needs-review", uncertain);
     cell.tabIndex = index === selected ? 0 : -1;
     cell.setAttribute("aria-selected", String(index === selected));
     cell.setAttribute("aria-invalid", String(conflicting));
-    cell.setAttribute("aria-label", `Row ${row}, column ${column}, ${value}${conflicting ? ", conflicting clue" : ""}`);
+    cell.setAttribute("aria-label", `Row ${row}, column ${column}, ${value}${conflicting ? ", conflicting clue" : ""}${uncertain ? ", check scanned digit" : ""}`);
   });
 
   boardTitle.textContent = solution ? "Solution" : "Enter puzzle";
@@ -89,12 +99,20 @@ function render(): void {
   status.textContent = conflicts.size ? "Resolve the highlighted duplicate clues before solving." : notice.text;
   status.dataset.tone = conflicts.size ? "error" : notice.tone;
 
-  solveButton.disabled = pending !== null || conflicts.size > 0 || solution !== null;
+  scanReview.hidden = review === null;
+  if (review) {
+    const count = review.uncertain.size;
+    scanReviewHelp.textContent = count > 0
+      ? `${count} ${count === 1 ? "cell needs" : "cells need"} review. Select each highlighted cell and enter the digit or erase it.`
+      : "Compare the grid with the photo. Correct any clues, then confirm.";
+    confirmScan.disabled = count > 0 || conflicts.size > 0;
+  }
+  solveButton.disabled = pending !== null || conflicts.size > 0 || solution !== null || review !== null;
   solveButton.textContent = pending?.kind === "solve" ? "Solving…" : solution ? "Solved" : "Solve puzzle";
   randomButton.disabled = pending?.kind === "generate";
   randomLabel.textContent = pending?.kind === "generate" ? "Loading…" : "Random puzzle";
   editButton.hidden = solution === null;
-  copyInput.disabled = pending !== null;
+  copyInput.disabled = pending !== null || review !== null;
   copySolution.disabled = solution === null || pending !== null;
 }
 
@@ -108,8 +126,15 @@ function selectCell(index: number): void {
   focusSelection();
 }
 
-function loadPuzzle(line: string, message: string, initialSelection: number): void {
+function discardScanReview(): void {
+  review = null;
+  scanReviewPhoto.removeAttribute("src");
+  fullPhoto.removeAttribute("src");
+}
+
+function loadPuzzle(line: string, message: string, initialSelection: number, keepReview = false): void {
   cancelRequest();
+  if (!keepReview) discardScanReview();
   puzzle = line;
   solution = null;
   selected = initialSelection;
@@ -119,7 +144,8 @@ function loadPuzzle(line: string, message: string, initialSelection: number): vo
 }
 
 function enterDigit(digit: string): void {
-  loadPuzzle(replaceDigit(puzzle, selected, digit), entryInstruction, selected);
+  review?.uncertain.delete(selected);
+  loadPuzzle(replaceDigit(puzzle, selected, digit), entryInstruction, selected, true);
   focusSelection();
 }
 
@@ -146,7 +172,7 @@ function reportRequestError(request: PendingRequest, error: unknown): void {
 }
 
 async function solvePuzzle(): Promise<void> {
-  if (pending || solution || findConflicts(puzzle).size > 0) return;
+  if (pending || solution || review || findConflicts(puzzle).size > 0) return;
   const request = startRequest("solve");
 
   try {
@@ -292,5 +318,25 @@ pasteInput.addEventListener("input", clearPasteError);
 element("load-puzzle").addEventListener("click", loadPastedPuzzle);
 copyInput.addEventListener("click", () => { void copyLine("input"); });
 copySolution.addEventListener("click", () => { void copyLine("solution"); });
+
+setupScanDialog((result) => {
+  discardScanReview();
+  review = { uncertain: new Set(result.uncertain) };
+  scanReviewPhoto.src = result.photo;
+  fullPhoto.src = result.photo;
+  const first = result.uncertain[0] ?? Math.max(0, result.puzzle.indexOf("0"));
+  loadPuzzle(result.puzzle, "Review the scanned clues before solving.", first, true);
+  focusSelection();
+});
+
+confirmScan.addEventListener("click", () => {
+  if (!review || review.uncertain.size || findConflicts(puzzle).size) return;
+  discardScanReview();
+  setNotice("Scanned puzzle confirmed. Ready to solve.", "success");
+  render();
+  focusSelection();
+});
+element("scan-photo-zoom").addEventListener("click", () => { if (review) photoDialog.showModal(); });
+element("scan-photo-close").addEventListener("click", () => photoDialog.close());
 
 render();

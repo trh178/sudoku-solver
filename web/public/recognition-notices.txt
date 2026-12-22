@@ -1,0 +1,13 @@
+Printed Sudoku digit recognition model
+
+Trained and adapted from the Sudoku Dataset, version 2 training split,
+by Baptiste Wicht and Jean Hennebert. Grid outlines contributed by Lars (@panexe).
+Source: https://github.com/wichtounet/sudoku_dataset
+Dataset license: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Adaptations: grid rectification, digit extraction, image augmentation,
+and training of a small printed-digit classifier. The original dataset is
+not distributed in the production application.
+
+OpenCV.js license is provided in ocr/notices/opencv-LICENSE.

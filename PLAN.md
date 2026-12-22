@@ -239,6 +239,8 @@ Phase 2 verification passed 332 automated tests, including 35 new API tests, all
 
 Phase 3 verification passed 61 TypeScript unit tests and 24 production-build browser tests using the real local F# API, desktop Chromium and a touch-enabled Android phone emulation. All 332 .NET regression tests also passed. The phone and desktop layouts were inspected, including a narrow 320-pixel viewport check. Physical phone testing is planned for the camera and release phases.
 
+Phase 4 implements rear-camera capture, native photo capture and file selection, automatic grid detection, manual corner adjustment, perspective correction, digit recognition and mandatory scan review. OpenCV.js and the trained printed-digit classifier run locally in the browser. The Tesseract.js prototype reached 84.2% occupied-digit accuracy, so the shipped classifier was trained on the separate v2 training split of the Wicht/Hennebert dataset. On 20 held-out real photos it reached 100% occupied-digit accuracy and 98.8% blank-cell accuracy, with 13 exact grids and 15 automatic crops. All 20 were confirmed correctly through the UI, including scans needing manual alignment or digit correction. The benchmark is documented in [web/tests/fixtures/photos/BENCHMARK.md](web/tests/fixtures/photos/BENCHMARK.md). Verification passed 74 TypeScript unit tests, 37 production-build browser tests (the desktop photo benchmark runs once) and all 332 .NET regression tests. Physical-phone camera and recognition performance on the hosted HTTPS application remains a Phase 5 release check.
+
 ## 9. Agreed direction and remaining implementation decisions
 
 | Decision | Proposed starting point |

@@ -2,7 +2,7 @@
 
 A revival of the original 2013 Haskell Sudoku solver, preserving its human-style constraint-based solving approach.
 
-The revived solver, command-line interface and HTTP API use F# and .NET 10. The mobile-friendly TypeScript SPA supports manual entry, random puzzles and solving. Upcoming phases will add camera recognition and deploy the system to AWS.
+The revived solver, command-line interface and HTTP API use F# and .NET 10. The mobile-friendly TypeScript SPA supports manual entry, random puzzles, camera recognition and solving. The remaining release phase will deploy the system to AWS.
 
 See [PLAN.md](PLAN.md) for the architecture, AWS cost estimates and implementation milestones.
 
@@ -88,6 +88,17 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and enter a puzzle using the
 
 Vite proxies `/api/solve` and `/api/generate` to the local API at `127.0.0.1:5080`. If the API is running on a different port, set `SUDOKU_API_PROXY_TARGET` before starting Vite. To try the manual-entry app on a phone connected to the same local network, start Vite with `npm run dev -- --host 0.0.0.0` and open the network URL that Vite prints. The proxy lets the API stay on the computer's loopback address.
 
+### Scan a printed puzzle
+
+1. Select **Scan puzzle**. Use **Start camera** to see a live preview, **Take photo** to use the device's camera interface, or **Choose image** to select a saved photo.
+2. Capture the entire 9×9 grid. Rotate the photo if necessary and drag the four corners to the outside of the puzzle. Grid detection proposes the corners automatically when possible.
+3. Select **Read puzzle**. OpenCV straightens the image and isolates the cells, and a small printed-digit model reads the clues entirely on the device.
+4. Compare the recognized clues with the rectified photo. Tap the photo to enlarge it. Correct any errors with the keypad, resolve the highlighted uncertain cells and any duplicate clues, then select **Confirm puzzle** and **Solve puzzle**.
+
+Live browser camera capture requires a secure context (HTTPS or loopback on the same device). The local desktop URL supports live capture if a camera is present. On a phone using Vite's plain HTTP network URL, use the native photo picker/camera or a saved image. The HTTPS AWS deployment will enable live camera capture on supported mobile browsers. The photo stays in the browser and the solver API receives only the confirmed puzzle line.
+
+The recognition engine and model are loaded from the SPA's own static assets when scanning; ordinary manual entry does not load OpenCV. The model training code and the [labeled photo benchmark](web/tests/fixtures/photos/BENCHMARK.md) describe the recognition approach, data attribution, and measured accuracy.
+
 ### Web tests and build
 
 Run these commands in the `web` directory:
@@ -99,7 +110,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser suite starts the real F# API on port 5081 and the production-built SPA on port 5174. Tests cover manual entry, pasted fixtures, generation, solving, editing, copying, conflicts, API errors and canceled requests. It runs in desktop Chromium and a touch-enabled Android phone emulation. The existing .NET test suite is run separately with `dotnet test` from the repository root.
+The browser suite starts the real F# API on port 5081 and the production-built SPA on port 5174. Tests cover manual entry, pasted fixtures, generation, solving, editing, copying, conflicts, API errors, canceled requests, camera permission and stream cleanup, photo recognition, crop adjustment and scan confirmation. It runs in desktop Chromium and a touch-enabled Android phone emulation. A repeatable benchmark checks 20 real labeled Sudoku photographs in desktop Chromium. The existing .NET test suite is run separately with `dotnet test` from the repository root.
 
 The production build emits static files under `web/dist/`. To preview that build locally with the default API proxy, run `npm run preview` and open the printed URL. When hosting the SPA, set `VITE_API_BASE_URL` to the deployed API's HTTPS base URL before building, for example:
 
@@ -151,7 +162,7 @@ Compress-Archive -Path "$publish/*" -DestinationPath 'src/Sudoku.Api/bin/Release
 | [src/Sudoku.Cli/](src/Sudoku.Cli/) | F# command-line interface. |
 | [src/Sudoku.Api/](src/Sudoku.Api/) | Local HTTP API and Lambda entry point. |
 | [tests/Sudoku.Tests/](tests/Sudoku.Tests/) | Automated solver, rule, pool, CLI and HTTP integration tests. |
-| [web/](web/) | TypeScript manual-entry SPA, web tests and planned camera recognition. |
+| [web/](web/) | TypeScript SPA, local camera and photo recognition, and web tests. |
 | [infra/](infra/) | AWS SAM API infrastructure, event fixtures and Lambda emulator smoke test. |
 
 The original project and its usage instructions are preserved together.
