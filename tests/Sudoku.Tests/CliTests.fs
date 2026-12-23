@@ -24,6 +24,19 @@ let ``solve reads canonical input from stdin and prints only the solution`` () =
     equal (0, sampleSolution 1, "") (run (samplePuzzle 1 + Environment.NewLine) unusedPool unusedRandom [| "solve" |])
 
 [<Fact>]
+let ``hint accepts stdin or a puzzle argument and prints one added digit`` () =
+    let solution = sampleSolution 1
+    let puzzle = "0" + solution.Substring(1)
+    equal (0, solution, "") (run puzzle unusedPool unusedRandom [| "hint" |])
+    equal (0, solution, "") (run "" unusedPool unusedRandom [| "hint"; puzzle |])
+
+[<Fact>]
+let ``hint reports when no placement is available`` () =
+    equal (1, "", "The puzzle is already solved.") (run (sampleSolution 1) unusedPool unusedRandom [| "hint" |])
+    equal (1, "", "No deductive hint is available with the current solving rules.")
+        (run (String.replicate 81 "0") unusedPool unusedRandom [| "hint" |])
+
+[<Fact>]
 let ``solve pool number uses one-based lookup`` () =
     equal (0, sampleSolution 2, "") (run "" pool unusedRandom [| "solve"; "2" |])
 

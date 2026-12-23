@@ -21,6 +21,14 @@ Solve a puzzle from a file. The input is an 81-digit line in row-major order wit
 Get-Content puzzles/sample-puzzles/puzzle1 | dotnet run --project src/Sudoku.Cli -- solve
 ```
 
+Get one deductive hint for a puzzle in progress. The `hint` command prints the same puzzle with exactly one more digit filled in, using the solver's existing deduction rules. If the puzzle is already complete or those rules cannot deduce another digit, the command reports an error.
+
+```powershell
+Get-Content puzzles/sample-puzzles/puzzle1 | dotnet run --project src/Sudoku.Cli -- hint
+$puzzle = (Get-Content -Raw puzzles/sample-puzzles/puzzle1).Trim()
+dotnet run --project src/Sudoku.Cli -- hint $puzzle
+```
+
 Solve a puzzle by its one-based number in the 244-puzzle pool, or generate a random puzzle from the pool.
 
 ```powershell
@@ -31,7 +39,7 @@ dotnet run --project src/Sudoku.Cli -- help
 
 Malformed, inconsistent and unsolvable puzzles produce an error and a nonzero exit code. The first valid solution is returned for a puzzle with multiple solutions. Exceptionally expensive puzzles report that the solver's work limit has been reached.
 
-The reusable F# library exposes `Sudoku.solve`, `Sudoku.solveWithLimit` and `Sudoku.validate` in the `Sudoku.Core` namespace. Solving uses the original staged logic (candidate elimination, hidden singles and naked subsets), followed by bounded backtracking when necessary. The tests verify all original sample solutions and independently check the validity of solutions for the entire puzzle pool.
+The reusable F# library exposes `Sudoku.solve`, `Sudoku.solveWithLimit`, `Sudoku.hint` and `Sudoku.validate` in the `Sudoku.Core` namespace. Solving uses the original staged logic (candidate elimination, hidden singles and naked subsets), followed by bounded backtracking when necessary. Hints use only the deduction rules. The tests verify all original sample solutions and independently check the validity of solutions for the entire puzzle pool.
 
 ## Run the API locally
 

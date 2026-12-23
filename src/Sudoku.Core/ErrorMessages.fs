@@ -11,6 +11,11 @@ module ErrorMessages =
         | NoSolution -> "The puzzle has no solution."
         | WorkLimitExceeded -> "The solver reached its work limit before finding a solution."
 
+    let hint = function
+        | HintSolveError error -> solve error
+        | PuzzleAlreadySolved -> "The puzzle is already solved."
+        | NoHintAvailable -> "No deductive hint is available with the current solving rules."
+
     let pool = function
         | EmptyPool -> "The puzzle pool is empty."
         | InvalidPuzzleLine (line, error) -> $"Invalid puzzle on pool line {line}. {input error}"
