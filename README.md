@@ -39,7 +39,7 @@ dotnet run --project src/Sudoku.Cli -- help
 
 Malformed, inconsistent and unsolvable puzzles produce an error and a nonzero exit code. The first valid solution is returned for a puzzle with multiple solutions. Exceptionally expensive puzzles report that the solver's work limit has been reached.
 
-The reusable F# library exposes `Sudoku.solve`, `Sudoku.solveWithLimit`, `Sudoku.hint` and `Sudoku.validate` in the `Sudoku.Core` namespace. Solving uses the original staged logic (candidate elimination, hidden singles and naked subsets), followed by bounded backtracking when necessary. Hints use only the deduction rules. The tests verify all original sample solutions and independently check the validity of solutions for the entire puzzle pool.
+The reusable F# library exposes `Sudoku.solve`, `Sudoku.solveWithLimit`, `Sudoku.hint`, `Sudoku.hintWithLimit` and `Sudoku.validate` in the `Sudoku.Core` namespace. Solving uses the original staged logic (candidate elimination, hidden singles and naked subsets), followed by bounded backtracking when necessary. Hints use only the deduction rules. The tests verify all original sample solutions and independently check the validity of solutions for the entire puzzle pool.
 
 ## Run the API locally
 
@@ -49,11 +49,14 @@ Start the same ASP.NET Core API that will run in AWS Lambda.
 dotnet run --project src/Sudoku.Api -- --urls http://127.0.0.1:5080
 ```
 
-In another PowerShell window, solve an original sample puzzle or generate a random puzzle.
+In another PowerShell window, solve an original sample puzzle, request a hint or generate a random puzzle.
 
 ```powershell
 $puzzle = (Get-Content -Raw puzzles/sample-puzzles/puzzle1).Trim()
 Invoke-RestMethod -Method POST -Uri http://127.0.0.1:5080/solve `
+  -ContentType application/json -Body (@{ puzzle = $puzzle } | ConvertTo-Json -Compress)
+
+Invoke-RestMethod -Method POST -Uri http://127.0.0.1:5080/hint `
   -ContentType application/json -Body (@{ puzzle = $puzzle } | ConvertTo-Json -Compress)
 
 Invoke-RestMethod http://127.0.0.1:5080/generate
@@ -62,19 +65,20 @@ Invoke-RestMethod http://127.0.0.1:5080/generate
 | Endpoint | Request | Success (`200`) |
 | --- | --- | --- |
 | `POST /solve` | JSON object `{"puzzle":"<81 digits>"}` | `{"solution":"<81 digits>"}` |
+| `POST /hint` | JSON object `{"puzzle":"<81 digits>"}` | `{"puzzle":"<81 digits>"}` (with one more digit filled in) |
 | `GET /generate` | No body | `{"puzzle":"<81 digits>"}` (selected from the bundled pool) |
 
-The solve request accepts at most 2,048 bytes of JSON. Errors have the shape `{"error":{"code":"invalid_puzzle","message":"Expected 81 digits, received 12."}}`.
+Solve and hint requests accept at most 2,048 bytes of JSON. Errors have the shape `{"error":{"code":"invalid_puzzle","message":"Expected 81 digits, received 12."}}`.
 
 | HTTP status | Error code |
 | --- | --- |
 | `400` | `invalid_json`, `invalid_request` or `invalid_puzzle` |
 | `413` | `payload_too_large` |
 | `415` | `unsupported_media_type` |
-| `422` | `no_solution` |
+| `422` | `no_solution`, `puzzle_already_solved` or `no_hint_available` |
 | `503` | `work_limit_exceeded` or `pool_unavailable` |
 
-The API defaults to 1,000 solver work units per request, which the regression tests verify is enough for all 244 original pool puzzles. CORS permits the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. ASP.NET configuration keys `Sudoku:WorkLimit` and `Sudoku:WebOrigin` can be supplied on the command line or set through environment variables `Sudoku__WorkLimit` and `Sudoku__WebOrigin`.
+The API defaults to 1,000 solver work units per request, which the regression tests verify is enough for all 244 original pool puzzles. Hints use that same limit and the deduction phase exclusively. CORS permits the local Vite origins `http://localhost:5173` and `http://127.0.0.1:5173`. ASP.NET configuration keys `Sudoku:WorkLimit` and `Sudoku:WebOrigin` can be supplied on the command line or set through environment variables `Sudoku__WorkLimit` and `Sudoku__WebOrigin`.
 
 ## Run the web app locally
 
@@ -143,7 +147,7 @@ The publish directory under `src/Sudoku.Api/bin/Release/net10.0/linux-x64/publis
 ./infra/Test-Lambda.ps1
 ```
 
-The smoke test uses API Gateway HTTP API event fixtures to verify both endpoints, base64-encoded JSON, error responses and a hard puzzle requiring backtracking. It stops the local container on completion. Regular automated tests run with `dotnet test`, independently of Docker or an AWS account.
+The smoke test uses API Gateway HTTP API event fixtures to verify all three endpoints, base64-encoded JSON, error responses and a hard puzzle requiring backtracking. It stops the local container on completion. Regular automated tests run with `dotnet test`, independently of Docker or an AWS account.
 
 [infra/template.yaml](infra/template.yaml) describes the solver SAM deployment, including a 512 MB Lambda, five-second timeout, low HTTP API throttles, seven-day log retention, and CORS for the personal website. To validate the templates with [cfn-lint](https://github.com/aws-cloudformation/cfn-lint), run:
 

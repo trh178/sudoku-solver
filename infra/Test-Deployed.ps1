@@ -51,6 +51,14 @@ if (($solved.Content | ConvertFrom-Json).solution -ne $expected) { throw 'Deploy
 if (($solved.Headers['Access-Control-Allow-Origin'] -join ',') -ne $origin) { throw 'Expected the configured origin in the API CORS response.' }
 
 Start-Sleep -Milliseconds 1100
+$hinted = Invoke-WebRequest "$apiUrl/hint" -Method Post -Headers $headers -ContentType 'application/json' `
+    -Body (@{ puzzle = $puzzle } | ConvertTo-Json -Compress) -TimeoutSec 30 -SkipHttpErrorCheck
+Assert-Status $hinted 200
+$expectedHint = '400260701680070090190004500820100040004602900050003028009300074040050036703018000'
+if (($hinted.Content | ConvertFrom-Json).puzzle -ne $expectedHint) { throw 'Deployed API returned an incorrect hint.' }
+if (($hinted.Headers['Access-Control-Allow-Origin'] -join ',') -ne $origin) { throw 'Expected the configured origin in the hint CORS response.' }
+
+Start-Sleep -Milliseconds 1100
 $generated = Invoke-WebRequest "$apiUrl/generate" -Headers $headers -TimeoutSec 30 -SkipHttpErrorCheck
 Assert-Status $generated 200
 $pool = Get-Content (Join-Path $repository 'puzzles/puzzle-pool') | ForEach-Object { $_.Trim() }
@@ -62,4 +70,4 @@ $invalid = Invoke-WebRequest "$apiUrl/solve" -Method Post -Headers $headers -Con
 Assert-Status $invalid 400
 if (($invalid.Content | ConvertFrom-Json).error.code -ne 'invalid_json') { throw 'Incorrect invalid JSON error.' }
 
-Write-Host 'Deployed API CORS (personal site and loopback origins; untrusted origin denied), known solution, random puzzle, and error response passed.'
+Write-Host 'Deployed API CORS (personal site and loopback origins; untrusted origin denied), known solution, deductive hint, random puzzle, and error response passed.'

@@ -163,3 +163,11 @@ let ``hint reports invalid and contradictory input`` () =
     equal (Error (HintSolveError (InvalidInput (InvalidLength 2)))) (Sudoku.hint "12")
     let puzzle = "123456780" + "000000009" + String.replicate 63 "0"
     equal (Error (HintSolveError NoSolution)) (Sudoku.hint puzzle)
+
+[<Fact>]
+let ``hint work limit is enforced without changing the CLI default`` () =
+    let puzzle = samplePuzzle 1
+    equal (Error (HintSolveError WorkLimitExceeded)) (Sudoku.hintWithLimit 0 puzzle)
+    equal (Sudoku.hint puzzle) (Sudoku.hintWithLimit 1 puzzle)
+    equal (Error PuzzleAlreadySolved) (Sudoku.hintWithLimit 0 (sampleSolution 1))
+    Assert.Throws<ArgumentException>(fun () -> Sudoku.hintWithLimit -1 puzzle |> ignore) |> ignore

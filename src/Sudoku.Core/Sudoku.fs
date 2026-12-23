@@ -344,7 +344,9 @@ module Sudoku =
 
     let solve puzzle = solveWithLimit defaultWorkLimit puzzle
 
-    let hint puzzle =
+    let hintWithLimit workLimit puzzle =
+        if workLimit < 0 then invalidArg (nameof workLimit) "Work limit must be nonnegative."
+
         Board.parse puzzle
         |> Result.mapError (InvalidInput >> HintSolveError)
         |> Result.bind (fun initial ->
@@ -356,7 +358,7 @@ module Sudoku =
                     |> List.indexed
                     |> List.tryFind (fun (_, (before, after)) -> not (decided before) && decided after)
 
-                let result, _ = Solver.deduceUntil (newDigit >> Option.isSome) defaultWorkLimit initial
+                let result, _ = Solver.deduceUntil (newDigit >> Option.isSome) workLimit initial
 
                 result
                 |> Result.mapError HintSolveError
@@ -364,3 +366,5 @@ module Sudoku =
                     match newDigit deduced with
                     | Some (index, (_, cell)) -> Ok (initial |> List.updateAt index cell |> toString)
                     | None -> Error NoHintAvailable))
+
+    let hint puzzle = hintWithLimit defaultWorkLimit puzzle

@@ -77,6 +77,13 @@ Resources:
             Path: /solve
             Method: POST
             PayloadFormatVersion: '2.0'
+        Hint:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SudokuHttpApi
+            Path: /hint
+            Method: POST
+            PayloadFormatVersion: '2.0'
         Generate:
           Type: HttpApi
           Properties:
