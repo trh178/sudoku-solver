@@ -5,11 +5,11 @@ import { isValidSolution } from "../../src/puzzle";
 const puzzle = "000106503000500400009027080600400000840000056000002007030270900007001000904603000";
 const photo = fileURLToPath(new URL("../fixtures/photos/image18.jpg", import.meta.url));
 
-test("personal-site project opens the nested app and solves a photo through the deployed AWS API", async ({ page, baseURL }) => {
+test("personal-site project opens the nested app and hints and solves a photo through the deployed AWS API", async ({ page, baseURL }) => {
   if (!baseURL) throw new Error("Expected the Sudoku app directory URL.");
   await page.goto(new URL("/", baseURL).href);
   const project = page.locator("#projects-grid .project-card").filter({
-    has: page.getByRole("link", { name: "Sudoku Solver", exact: true }),
+    has: page.getByRole("heading", { name: "Sudoku Solver", exact: true }),
   });
   await project.getByRole("link", { name: "Open app →", exact: true }).click();
   await expect(page).toHaveURL(baseURL);
