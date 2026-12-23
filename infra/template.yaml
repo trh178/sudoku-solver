@@ -1,18 +1,28 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Sudoku solver HTTP API for personal use
+Description: Sudoku solver HTTP API for the separately hosted personal website
 
 Parameters:
   WebOrigin:
     Type: String
-    Default: http://localhost:5173
-    Description: Browser SPA origin, without a trailing slash
+    Default: https://toddhaldeman.com
+    AllowedPattern: 'https://[a-zA-Z0-9.-]+(:[0-9]+)?'
+    Description: HTTPS origin of the website, without a path or trailing slash.
+  ReservedConcurrency:
+    Type: Number
+    Default: -1
+    MinValue: -1
+    MaxValue: 2
+    Description: -1 uses the account's unreserved pool, 0 pauses, 1 or 2 cap concurrency.
   SolveWorkLimit:
     Type: Number
     Default: 1000
     MinValue: 1
     MaxValue: 1000
     Description: Maximum number of solver work units per API request
+
+Conditions:
+  ReserveConcurrency: !Not [!Equals [!Ref ReservedConcurrency, -1]]
 
 Resources:
   SudokuHttpApi:
@@ -25,12 +35,14 @@ Resources:
           title: Sudoku HTTP API
           version: '1.0'
         paths: {}
-      CorsConfiguration:
-        AllowOrigins:
-          - !Ref WebOrigin
-        AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [Content-Type]
-        MaxAge: 600
+        x-amazon-apigateway-cors:
+          allowOrigins:
+            - !Ref WebOrigin
+            - http://localhost:5173
+            - http://127.0.0.1:5173
+          allowMethods: [GET, POST, OPTIONS]
+          allowHeaders: [Content-Type]
+          maxAge: 600
       DefaultRouteSettings:
         ThrottlingRateLimit: 1
         ThrottlingBurstLimit: 3
@@ -52,7 +64,7 @@ Resources:
       CodeUri: ../src/Sudoku.Api/bin/Release/net10.0/linux-x64/publish/
       MemorySize: 512
       Timeout: 5
-      ReservedConcurrentExecutions: 2
+      ReservedConcurrentExecutions: !If [ReserveConcurrency, !Ref ReservedConcurrency, !Ref 'AWS::NoValue']
       Environment:
         Variables:
           Sudoku__WorkLimit: !Ref SolveWorkLimit
@@ -74,6 +86,11 @@ Resources:
             PayloadFormatVersion: '2.0'
 
 Outputs:
+  WebOrigin:
+    Description: Allowed public website origin
+    Value: !Ref WebOrigin
+  FunctionName:
+    Value: !Ref SudokuApi
   ApiUrl:
     Description: HTTPS base URL of the Sudoku HTTP API
     Value: !Sub 'https://${SudokuHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
