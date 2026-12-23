@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EMPTY_PUZZLE, findConflicts, isPuzzleLine, isValidSolution, moveSelection, parsePuzzle, replaceDigit, sharesRegion } from "../../src/puzzle";
+import { EMPTY_PUZZLE, findConflicts, isPuzzleLine, isValidHint, isValidSolution, moveSelection, parsePuzzle, replaceDigit, sharesRegion } from "../../src/puzzle";
 
 const sample = "000260701680070090190004500820100040004602900050003028009300074040050036703018000";
 const solution = "435269781682571493197834562826195347374682915951743628519326874248957136763418259";
@@ -84,6 +84,23 @@ describe("solution validation", () => {
     const changed = replaceDigit(sample, 0, "2");
     expect(isValidSolution(changed, solution)).toBe(false);
     expect(isValidSolution("", solution)).toBe(false);
+  });
+});
+
+describe("hint validation", () => {
+  it("accepts one new digit in an empty cell, including the final digit", () => {
+    expect(isValidHint(sample, replaceDigit(sample, 0, "4"))).toBe(true);
+    expect(isValidHint(replaceDigit(solution, 80, "0"), solution)).toBe(true);
+  });
+
+  it.each([
+    null, "12", `${sample}\n`, sample, solution,
+    replaceDigit(sample, 3, "0"),
+    replaceDigit(sample, 3, "3"),
+    replaceDigit(sample, 0, "6"),
+    replaceDigit(replaceDigit(sample, 3, "0"), 0, "4"),
+  ])("rejects a malformed, unchanged, conflicting or multi-cell hint", (hint) => {
+    expect(isValidHint(sample, hint)).toBe(false);
   });
 });
 

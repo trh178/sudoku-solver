@@ -129,3 +129,45 @@ let ``work limit distinguishes exhaustion from no solution`` () =
     let unsolved = String.replicate 81 "0"
     equal (Error WorkLimitExceeded) (Sudoku.solveWithLimit 2 unsolved)
     Assert.Throws<ArgumentException>(fun () -> Sudoku.solveWithLimit -1 hardPuzzle |> ignore) |> ignore
+
+[<Fact>]
+let ``repeated hints fill one correct digit at a time until an easy puzzle is solved`` () =
+    let solution = sampleSolution 1
+    let mutable puzzle = samplePuzzle 1
+    let blanks = puzzle |> Seq.filter ((=) '0') |> Seq.length
+
+    for _ in 1 .. blanks do
+        let hint = Sudoku.hint puzzle |> unwrap
+        equal 81 hint.Length
+        let changes = [ for index in 0 .. 80 do if puzzle[index] <> hint[index] then yield index ]
+        let index = Assert.Single(changes)
+        equal '0' puzzle[index]
+        equal solution[index] hint[index]
+        equal (Ok hint) (Sudoku.hint puzzle)
+        puzzle <- hint
+
+    equal solution puzzle
+    equal (Error PuzzleAlreadySolved) (Sudoku.hint puzzle)
+
+[<Fact>]
+let ``hint stops at a logical fixed point even when the solver could guess`` () =
+    let initial = Board.parse hardPuzzle |> unwrap
+    let result, _ = Solver.solveBoard Sudoku.defaultWorkLimit initial
+    let stalled = result |> unwrap |> Board.toString
+    equal (Error NoHintAvailable) (Sudoku.hint stalled)
+    assertValidSolution stalled (Sudoku.solve stalled |> unwrap)
+    equal (Error NoHintAvailable) (Sudoku.hint (String.replicate 81 "0"))
+
+[<Fact>]
+let ``hint reports invalid and contradictory input`` () =
+    equal (Error (HintSolveError (InvalidInput (InvalidLength 2)))) (Sudoku.hint "12")
+    let puzzle = "123456780" + "000000009" + String.replicate 63 "0"
+    equal (Error (HintSolveError NoSolution)) (Sudoku.hint puzzle)
+
+[<Fact>]
+let ``hint work limit is enforced without changing the CLI default`` () =
+    let puzzle = samplePuzzle 1
+    equal (Error (HintSolveError WorkLimitExceeded)) (Sudoku.hintWithLimit 0 puzzle)
+    equal (Sudoku.hint puzzle) (Sudoku.hintWithLimit 1 puzzle)
+    equal (Error PuzzleAlreadySolved) (Sudoku.hintWithLimit 0 (sampleSolution 1))
+    Assert.Throws<ArgumentException>(fun () -> Sudoku.hintWithLimit -1 puzzle |> ignore) |> ignore

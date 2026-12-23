@@ -15,6 +15,11 @@ type SolveError =
     | NoSolution
     | WorkLimitExceeded
 
+type HintError =
+    | HintSolveError of SolveError
+    | PuzzleAlreadySolved
+    | NoHintAvailable
+
 type internal Cell =
     | Undecided of int list
     | Decided of int
@@ -263,7 +268,7 @@ module internal Solver =
 
     // A work unit is a complete basic or subset round, or one trial guess.
     // Every branch receives the remaining budget from the preceding branch.
-    let rec solveBoard remaining board =
+    let rec deduceUntil stop remaining board =
         if finished board then
             let result =
                 findContradiction board
@@ -271,6 +276,8 @@ module internal Solver =
                 |> Result.mapError (fun _ -> NoSolution)
 
             result, remaining
+        elif stop board then
+            Ok board, remaining
         elif remaining <= 0 then
             Error WorkLimitExceeded, 0
         else
@@ -278,15 +285,17 @@ module internal Solver =
 
             match checkedRound basicRound board with
             | Error error -> Error error, remaining
-            | Ok next when next <> board -> solveBoard remaining next
+            | Ok next when next <> board -> deduceUntil stop remaining next
             | Ok _ when remaining = 0 -> Error WorkLimitExceeded, 0
             | Ok _ ->
                 let remaining = remaining - 1
 
                 match checkedRound subsetRound board with
                 | Error error -> Error error, remaining
-                | Ok next when next <> board -> solveBoard remaining next
+                | Ok next when next <> board -> deduceUntil stop remaining next
                 | Ok _ -> Ok board, remaining
+
+    let solveBoard remaining board = deduceUntil (fun _ -> false) remaining board
 
     let guess board index candidate =
         List.updateAt index (Decided candidate) board
@@ -334,3 +343,28 @@ module Sudoku =
                     Error NoSolution))
 
     let solve puzzle = solveWithLimit defaultWorkLimit puzzle
+
+    let hintWithLimit workLimit puzzle =
+        if workLimit < 0 then invalidArg (nameof workLimit) "Work limit must be nonnegative."
+
+        Board.parse puzzle
+        |> Result.mapError (InvalidInput >> HintSolveError)
+        |> Result.bind (fun initial ->
+            if finished initial then
+                Error PuzzleAlreadySolved
+            else
+                let newDigit board =
+                    List.zip initial board
+                    |> List.indexed
+                    |> List.tryFind (fun (_, (before, after)) -> not (decided before) && decided after)
+
+                let result, _ = Solver.deduceUntil (newDigit >> Option.isSome) workLimit initial
+
+                result
+                |> Result.mapError HintSolveError
+                |> Result.bind (fun deduced ->
+                    match newDigit deduced with
+                    | Some (index, (_, cell)) -> Ok (initial |> List.updateAt index cell |> toString)
+                    | None -> Error NoHintAvailable))
+
+    let hint puzzle = hintWithLimit defaultWorkLimit puzzle

@@ -67,6 +67,12 @@ let private readPuzzle (request: HttpRequest) = task {
             return parsePuzzle (ReadOnlyMemory(buffer, 0, length))
 }
 
+let private solveError error =
+    match error with
+    | InvalidInput _ -> jsonError 400 "invalid_puzzle" (ErrorMessages.solve error)
+    | NoSolution -> jsonError 422 "no_solution" (ErrorMessages.solve error)
+    | WorkLimitExceeded -> jsonError 503 "work_limit_exceeded" (ErrorMessages.solve error)
+
 let solve workLimit (request: HttpRequest) = task {
     let! parsed = readPuzzle request
 
@@ -76,9 +82,21 @@ let solve workLimit (request: HttpRequest) = task {
         | Ok puzzle ->
             match Sudoku.solveWithLimit workLimit puzzle with
             | Ok solution -> Results.Json({| solution = solution |})
-            | Error (InvalidInput _ as error) -> jsonError 400 "invalid_puzzle" (ErrorMessages.solve error)
-            | Error NoSolution -> jsonError 422 "no_solution" (ErrorMessages.solve NoSolution)
-            | Error WorkLimitExceeded -> jsonError 503 "work_limit_exceeded" (ErrorMessages.solve WorkLimitExceeded)
+            | Error error -> solveError error
+}
+
+let hint workLimit (request: HttpRequest) = task {
+    let! parsed = readPuzzle request
+
+    return
+        match parsed with
+        | Error response -> response
+        | Ok puzzle ->
+            match Sudoku.hintWithLimit workLimit puzzle with
+            | Ok hinted -> Results.Json({| puzzle = hinted |})
+            | Error (HintSolveError error) -> solveError error
+            | Error PuzzleAlreadySolved -> jsonError 422 "puzzle_already_solved" (ErrorMessages.hint PuzzleAlreadySolved)
+            | Error NoHintAvailable -> jsonError 422 "no_hint_available" (ErrorMessages.hint NoHintAvailable)
 }
 
 let generate chooseIndex (pool: Result<string list, string>) (context: HttpContext) =

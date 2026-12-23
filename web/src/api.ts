@@ -1,4 +1,4 @@
-import { findConflicts, isPuzzleLine, isValidSolution } from "./puzzle";
+import { findConflicts, isPuzzleLine, isValidHint, isValidSolution } from "./puzzle";
 
 export class ApiError extends Error {
   constructor(message: string, public readonly code: string, public readonly status?: number) {
@@ -70,6 +70,18 @@ export function createApi(baseUrl: string, fetcher: typeof fetch = fetch) {
       const solution = isObject(body) ? body.solution : undefined;
       if (!isValidSolution(puzzle, solution)) throw unexpectedResponse();
       return solution;
+    },
+
+    async hint(puzzle: string, signal?: AbortSignal): Promise<string> {
+      const body = await request("/hint", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ puzzle }),
+        signal,
+      });
+      const hinted = isObject(body) ? body.puzzle : undefined;
+      if (!isValidHint(puzzle, hinted)) throw unexpectedResponse();
+      return hinted;
     },
   };
 }

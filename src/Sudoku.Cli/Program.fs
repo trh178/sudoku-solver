@@ -5,9 +5,10 @@ open System.IO
 open Sudoku.Core
 
 let private usage =
-    "Usage: sudoku [solve | solve <puzzle number> | generate | help | version]\n"
+    "Usage: sudoku [solve | solve <puzzle number> | hint [<puzzle>] | generate | help | version]\n"
     + "solve: read an 81-digit puzzle from standard input\n"
     + "solve <puzzle number>: solve a puzzle from the pool (1-based)\n"
+    + "hint: read an 81-digit puzzle from standard input or an argument and fill one deducible digit\n"
     + "generate: select a random puzzle from the pool"
 
 let readPool path =
@@ -32,9 +33,12 @@ let run (input: TextReader) (output: TextWriter) (errors: TextWriter)
             1
 
     let solve puzzle = Sudoku.solve puzzle |> Result.mapError ErrorMessages.solve
+    let hint puzzle = Sudoku.hint puzzle |> Result.mapError ErrorMessages.hint
 
     match args with
     | [| "solve" |] -> input.ReadLine() |> solve |> printResult
+    | [| "hint" |] -> input.ReadLine() |> hint |> printResult
+    | [| "hint"; puzzle |] -> puzzle |> hint |> printResult
     | [| "solve"; number |] ->
         match Int32.TryParse number with
         | true, n ->

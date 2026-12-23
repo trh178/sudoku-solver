@@ -17,6 +17,7 @@ const clueCount = element("clue-count");
 const selectedCell = element("selected-cell");
 const status = element("status");
 const legend = element("legend");
+const hintButton = element<HTMLButtonElement>("hint");
 const solveButton = element<HTMLButtonElement>("solve");
 const randomButton = element<HTMLButtonElement>("random");
 const randomLabel = element("random-label");
@@ -36,7 +37,7 @@ const photoDialog = element<HTMLDialogElement>("scan-photo-dialog");
 const fullPhoto = element<HTMLImageElement>("scan-full-photo");
 
 type Tone = "info" | "success" | "error";
-type RequestKind = "solve" | "generate";
+type RequestKind = "solve" | "generate" | "hint";
 interface PendingRequest {
   kind: RequestKind;
   controller: AbortController;
@@ -96,7 +97,7 @@ function render(): void {
   clueCount.textContent = `${count} ${count === 1 ? "clue" : "clues"}`;
   selectedCell.textContent = `Row ${Math.floor(selected / 9) + 1} · Column ${selected % 9 + 1}`;
   legend.hidden = solution === null;
-  status.textContent = conflicts.size ? "Resolve the highlighted duplicate clues before solving." : notice.text;
+  status.textContent = conflicts.size ? "Resolve the highlighted duplicate clues before requesting a hint or solving." : notice.text;
   status.dataset.tone = conflicts.size ? "error" : notice.tone;
 
   scanReview.hidden = review === null;
@@ -109,6 +110,8 @@ function render(): void {
   }
   solveButton.disabled = pending !== null || conflicts.size > 0 || solution !== null || review !== null;
   solveButton.textContent = pending?.kind === "solve" ? "Solving…" : solution ? "Solved" : "Solve puzzle";
+  hintButton.disabled = solveButton.disabled || count === 0 || count === 81;
+  hintButton.textContent = pending?.kind === "hint" ? "Finding hint…" : "Get hint";
   randomButton.disabled = pending?.kind === "generate";
   randomLabel.textContent = pending?.kind === "generate" ? "Loading…" : "Random puzzle";
   editButton.hidden = solution === null;
@@ -154,7 +157,8 @@ function startRequest(kind: RequestKind): PendingRequest {
   hideCopyFallback();
   const request = { kind, controller: new AbortController() };
   pending = request;
-  setNotice(kind === "solve" ? "Solving your puzzle…" : "Loading a random puzzle…");
+  const messages = { solve: "Solving your puzzle…", generate: "Loading a random puzzle…", hint: "Finding a hint…" };
+  setNotice(messages[kind]);
   render();
   return request;
 }
@@ -180,6 +184,27 @@ async function solvePuzzle(): Promise<void> {
     if (pending !== request) return;
     solution = solved;
     setNotice("Puzzle solved. Copy the solution or edit your clues.", "success");
+  } catch (error) {
+    reportRequestError(request, error);
+  } finally {
+    finishRequest(request);
+  }
+}
+
+async function hintPuzzle(): Promise<void> {
+  if (pending || solution || review || puzzle === EMPTY_PUZZLE || !puzzle.includes("0") || findConflicts(puzzle).size > 0) return;
+  const request = startRequest("hint");
+
+  try {
+    const hinted = await api.hint(puzzle, request.controller.signal);
+    if (pending !== request) return;
+    selected = [...puzzle].findIndex((digit, index) => digit !== hinted.charAt(index));
+    puzzle = hinted;
+    const row = Math.floor(selected / 9) + 1;
+    const column = selected % 9 + 1;
+    const message = `Hint: row ${row}, column ${column} is ${puzzle.charAt(selected)}.`;
+    setNotice(puzzle.includes("0") ? message : `${message} Puzzle complete!`, "success");
+    focusSelection();
   } catch (error) {
     reportRequestError(request, error);
   } finally {
@@ -302,6 +327,7 @@ board.addEventListener("keydown", (event) => {
 });
 
 solveButton.addEventListener("click", () => { void solvePuzzle(); });
+hintButton.addEventListener("click", () => { void hintPuzzle(); });
 randomButton.addEventListener("click", () => { void generatePuzzle(); });
 element("clear").addEventListener("click", () => {
   clearPasteError();

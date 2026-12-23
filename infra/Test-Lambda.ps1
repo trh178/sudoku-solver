@@ -34,6 +34,7 @@ try {
     }
 
     $solveEvent = Get-Content -Raw (Join-Path $PSScriptRoot 'events/solve.json') | ConvertFrom-Json
+    $hintEvent = Get-Content -Raw (Join-Path $PSScriptRoot 'events/hint.json') | ConvertFrom-Json
     $generateEvent = Get-Content -Raw (Join-Path $PSScriptRoot 'events/generate.json') | ConvertFrom-Json
     $expectedSolution = (Get-Content (Join-Path $repository 'puzzles/sample-solutions/solution1')) -join ''
 
@@ -59,6 +60,21 @@ try {
     $timer.Stop()
     if ($solved.solution -ne $expectedSolution) { throw 'Lambda returned an incorrect sample solution.' }
     Write-Output "Lambda cold-start solve passed ($($timer.ElapsedMilliseconds) ms)."
+
+    $hinted = Assert-Response (Invoke-Lambda $hintEvent) 200
+    $expectedHint = '400260701680070090190004500820100040004602900050003028009300074040050036703018000'
+    if ($hinted.puzzle -ne $expectedHint) { throw 'Lambda returned an incorrect next hint.' }
+    $hintEvent.body = @{ puzzle = $hinted.puzzle } | ConvertTo-Json -Compress
+    $nextHint = Assert-Response (Invoke-Lambda $hintEvent) 200
+    if ($nextHint.puzzle -ne ('43' + $expectedHint.Substring(2))) { throw 'Lambda returned an incorrect successive hint.' }
+
+    $hintEvent.body = @{ puzzle = ('0' * 81) } | ConvertTo-Json -Compress
+    $noHint = Assert-Response (Invoke-Lambda $hintEvent) 422
+    if ($noHint.error.code -ne 'no_hint_available') { throw 'Unexpected unavailable hint error.' }
+    $hintEvent.body = @{ puzzle = $expectedSolution } | ConvertTo-Json -Compress
+    $complete = Assert-Response (Invoke-Lambda $hintEvent) 422
+    if ($complete.error.code -ne 'puzzle_already_solved') { throw 'Unexpected completed puzzle error.' }
+    Write-Output 'Lambda hints and hint-specific errors passed.'
 
     $generated = Assert-Response (Invoke-Lambda $generateEvent) 200
     $puzzles = Get-Content (Join-Path $repository 'puzzles/puzzle-pool') | ForEach-Object { $_.Trim() }

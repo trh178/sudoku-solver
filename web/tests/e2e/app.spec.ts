@@ -35,6 +35,8 @@ test.beforeEach(async ({ page }) => {
 
 test("touch or mouse entry highlights and corrects conflicting clues", async ({ page, hasTouch }) => {
   const press = (target: Locator) => hasTouch ? target.tap() : target.click();
+  const hintButton = page.getByRole("button", { name: "Get hint" });
+  await expect(hintButton).toBeDisabled();
   await press(cell(page, 0));
   await press(page.getByRole("button", { name: "5", exact: true }));
   await expect(cell(page, 0)).toHaveAttribute("data-digit", "5");
@@ -46,11 +48,13 @@ test("touch or mouse entry highlights and corrects conflicting clues", async ({ 
   await expect(cell(page, 8)).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("status")).toContainText("duplicate clues");
   await expect(page.getByRole("button", { name: "Solve puzzle" })).toBeDisabled();
+  await expect(hintButton).toBeDisabled();
 
   await press(page.getByRole("button", { name: "Erase selected cell" }));
   await expect(cell(page, 8)).toHaveAttribute("data-digit", "0");
   await expect(cell(page, 0)).toHaveAttribute("aria-invalid", "false");
   await expect(page.getByRole("button", { name: "Solve puzzle" })).toBeEnabled();
+  await expect(hintButton).toBeEnabled();
 });
 
 test("keyboard entry and arrow keys preserve the selected cell", async ({ page }) => {
@@ -95,6 +99,128 @@ test("pasted original puzzle solves through the real API and keeps original clue
   await page.getByRole("button", { name: "Erase selected cell" }).click();
   await expect.poll(() => displayedLine(page)).toBe(sample);
   await expect(page.getByRole("heading", { name: "Enter puzzle" })).toBeVisible();
+});
+
+test("successive hints through the real API fill one cell at a time and preserve progress", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => { sessionStorage.setItem("test-copy", text); } },
+    });
+  });
+  await page.reload();
+  await paste(page, sample);
+  const button = page.getByRole("button", { name: "Get hint" });
+  const firstRequest = page.waitForRequest("**/api/hint");
+  await button.click();
+  expect((await firstRequest).postDataJSON()).toEqual({ puzzle: sample });
+  const first = `4${sample.slice(1)}`;
+  await expect.poll(() => displayedLine(page)).toBe(first);
+  await expect(cell(page, 0)).toHaveAttribute("aria-selected", "true");
+  await expect(cell(page, 0)).toHaveAttribute("data-kind", "clue");
+  await expect(page.getByRole("status")).toHaveText("Hint: row 1, column 1 is 4.");
+  await expect(page.locator("#clue-count")).toHaveText(`${[...first].filter((digit) => digit !== "0").length} clues`);
+  await expect(page.getByRole("button", { name: "Copy solution" })).toBeDisabled();
+
+  const secondRequest = page.waitForRequest("**/api/hint");
+  await button.click();
+  expect((await secondRequest).postDataJSON()).toEqual({ puzzle: first });
+  const second = `43${sample.slice(2)}`;
+  await expect.poll(() => displayedLine(page)).toBe(second);
+  await expect(cell(page, 1)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("status")).toHaveText("Hint: row 1, column 2 is 3.");
+
+  await page.getByRole("button", { name: "Copy input", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Input copied.");
+  expect(await page.evaluate(() => sessionStorage.getItem("test-copy"))).toBe(second);
+
+  await page.getByRole("button", { name: "Solve puzzle" }).click();
+  await expect.poll(() => displayedLine(page)).toBe(sampleSolution);
+  await expect(button).toBeDisabled();
+  await page.getByRole("button", { name: "Edit puzzle" }).click();
+  await expect.poll(() => displayedLine(page)).toBe(second);
+  await cell(page, 1).click();
+  await page.getByRole("button", { name: "Erase selected cell" }).click();
+  await expect.poll(() => displayedLine(page)).toBe(first);
+  await expect(button).toBeEnabled();
+});
+
+test("the final hint completes the board and disables further hints", async ({ page }) => {
+  const incomplete = `${sampleSolution.slice(0, 80)}0`;
+  await paste(page, incomplete);
+  const button = page.getByRole("button", { name: "Get hint" });
+  await button.click();
+  await expect.poll(() => displayedLine(page)).toBe(sampleSolution);
+  await expect(page.getByRole("status")).toHaveText("Hint: row 9, column 9 is 9. Puzzle complete!");
+  await expect(button).toBeDisabled();
+  await expect(cell(page, 80)).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Erase selected cell" }).click();
+  await expect.poll(() => displayedLine(page)).toBe(incomplete);
+  await expect(button).toBeEnabled();
+});
+
+test("a puzzle without a supported deduction stays intact and can still be solved", async ({ page }) => {
+  const noHintPuzzle = readFileSync(new URL("../../../puzzles/sample-puzzles/puzzle5", import.meta.url), "utf8").replace(/\s/g, "");
+  await paste(page, noHintPuzzle);
+  const button = page.getByRole("button", { name: "Get hint" });
+  await button.click();
+  await expect(page.getByRole("status")).toHaveText("No deductive hint is available with the current solving rules.");
+  expect(await displayedLine(page)).toBe(noHintPuzzle);
+  await expect(button).toBeEnabled();
+  await page.getByRole("button", { name: "Solve puzzle" }).click();
+  await expect(page.getByRole("heading", { name: "Solution", exact: true })).toBeVisible();
+  expect(isValidSolution(noHintPuzzle, await displayedLine(page))).toBe(true);
+});
+
+test("malformed hint responses and network failures preserve the puzzle and allow retry", async ({ page }) => {
+  await paste(page, sample);
+  const button = page.getByRole("button", { name: "Get hint" });
+  await page.route("**/api/hint", (route) => route.fulfill({ json: { puzzle: sampleSolution } }));
+  await button.click();
+  await expect(page.getByRole("status")).toContainText("unexpected response");
+  expect(await displayedLine(page)).toBe(sample);
+  await page.unroute("**/api/hint");
+
+  await page.route("**/api/hint", (route) => route.abort());
+  await button.click();
+  await expect(page.getByRole("status")).toContainText("Could not reach the solver API");
+  expect(await displayedLine(page)).toBe(sample);
+  await page.unroute("**/api/hint");
+
+  await button.click();
+  await expect.poll(() => displayedLine(page)).toBe(`4${sample.slice(1)}`);
+});
+
+test("editing while a hint is pending cancels it and keeps the new entry", async ({ page }) => {
+  await paste(page, sample);
+  let release!: () => void;
+  let completed!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  const done = new Promise<void>((resolve) => { completed = resolve; });
+  await page.route("**/api/hint", async (route) => {
+    await gate;
+    try {
+      await route.fulfill({ json: { puzzle: `4${sample.slice(1)}` } });
+    } catch {
+      // The request is aborted when the player edits the puzzle.
+    } finally {
+      completed();
+    }
+  });
+
+  const started = page.waitForRequest("**/api/hint");
+  await page.getByRole("button", { name: "Get hint" }).click();
+  await started;
+  await expect(page.getByRole("button", { name: "Finding hint…" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Solve puzzle" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Copy input" })).toBeDisabled();
+  await cell(page, 1).click();
+  await page.getByRole("button", { name: "3", exact: true }).click();
+  release();
+  await done;
+  await expect.poll(() => displayedLine(page)).toBe(`03${sample.slice(2)}`);
+  await expect(page.getByRole("status")).toHaveText("Tap a cell, then choose a digit.");
+  await expect(page.getByRole("button", { name: "Get hint" })).toBeEnabled();
 });
 
 test("random puzzle comes from the bundled API pool and can be solved", async ({ page }) => {
@@ -249,5 +375,6 @@ test("grid and controls fit the viewport and support a narrow phone", async ({ p
 
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole("button", { name: "Get hint" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Copy solution" })).toBeVisible();
 });

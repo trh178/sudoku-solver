@@ -60,6 +60,7 @@ let createApp (builder: WebApplicationBuilder) settings (pool: Result<string lis
     app.UseCors() |> ignore
 
     app.MapPost("/solve", Func<HttpRequest, Task<IResult>>(Endpoints.solve settings.WorkLimit)) |> ignore
+    app.MapPost("/hint", Func<HttpRequest, Task<IResult>>(Endpoints.hint settings.WorkLimit)) |> ignore
     app.MapGet("/generate", Func<HttpContext, IResult>(Endpoints.generate chooseIndex pool)) |> ignore
 
     app

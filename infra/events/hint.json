@@ -1,0 +1,30 @@
+{
+  "version": "2.0",
+  "routeKey": "POST /hint",
+  "rawPath": "/hint",
+  "rawQueryString": "",
+  "headers": {
+    "content-type": "application/json",
+    "host": "local.execute-api.us-east-1.amazonaws.com"
+  },
+  "requestContext": {
+    "accountId": "000000000000",
+    "apiId": "local",
+    "domainName": "local.execute-api.us-east-1.amazonaws.com",
+    "domainPrefix": "local",
+    "http": {
+      "method": "POST",
+      "path": "/hint",
+      "protocol": "HTTP/1.1",
+      "sourceIp": "127.0.0.1",
+      "userAgent": "local-smoke-test"
+    },
+    "requestId": "local-hint",
+    "routeKey": "POST /hint",
+    "stage": "$default",
+    "time": "01/Jan/2026:00:00:00 +0000",
+    "timeEpoch": 1767225600000
+  },
+  "body": "{\"puzzle\":\"000260701680070090190004500820100040004602900050003028009300074040050036703018000\"}",
+  "isBase64Encoded": false
+}
