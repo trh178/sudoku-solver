@@ -60,6 +60,14 @@ export function isValidSolution(puzzle: string, solution: unknown): solution is 
   return [...puzzle].every((digit, index) => digit === "0" || digit === solution.charAt(index));
 }
 
+export function isValidHint(puzzle: string, hint: unknown): hint is string {
+  if (!isPuzzleLine(puzzle) || !isPuzzleLine(hint) || findConflicts(hint).size > 0) {
+    return false;
+  }
+  const changes = [...puzzle].filter((digit, index) => digit !== hint.charAt(index));
+  return changes.length === 1 && changes[0] === "0";
+}
+
 export function moveSelection(index: number, key: string): number {
   const row = Math.floor(index / 9);
   const col = index % 9;

@@ -57,6 +57,7 @@ async function reviewPuzzle(page: Page, expected: string): Promise<number> {
   await expect(page.getByRole("button", { name: "Confirm puzzle" })).toBeEnabled();
   await page.getByRole("button", { name: "Confirm puzzle" }).click();
   await expect(page.getByRole("button", { name: "Solve puzzle" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Get hint" })).toBeEnabled();
   return corrections.size;
 }
 
@@ -67,11 +68,16 @@ test("photo scan must be reviewed and confirmed before solving", async ({ page }
   await selectPhoto(page, fixture);
   await readPuzzle(page);
   await expect(page.getByRole("button", { name: "Solve puzzle" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Get hint" })).toBeDisabled();
   await expect(page.locator("#scan-review-photo")).toBeVisible();
   await page.getByRole("button", { name: "View scanned photo" }).click();
   await expect(page.locator("#scan-full-photo")).toBeVisible();
   await page.locator("#scan-photo-close").click();
   await reviewPuzzle(page, fixture.puzzle);
+  await page.getByRole("button", { name: "Get hint" }).click();
+  await expect(page.getByRole("status")).toContainText("Hint:");
+  const hinted = await displayedLine(page);
+  expect([...fixture.puzzle].filter((digit, index) => digit !== hinted[index])).toEqual(["0"]);
   await page.getByRole("button", { name: "Solve puzzle" }).click();
   await expect(page.getByRole("heading", { name: "Solution", exact: true })).toBeVisible();
   await expect(page.locator('.cell[data-digit="0"]')).toHaveCount(0);

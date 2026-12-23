@@ -96,16 +96,16 @@ npm ci
 npm run dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and enter a puzzle using the grid and keypad, paste an 81-digit puzzle, or select **Random puzzle**. Use the arrow keys and digits on a physical keyboard (Backspace/Delete or 0 erases a clue). Duplicate clues are highlighted, and solving is available when the conflicts are corrected. The solved grid distinguishes entered clues from calculated digits. You can copy either line or edit the original clues and solve again.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173) and enter a puzzle using the grid and keypad, paste an 81-digit puzzle, or select **Random puzzle**. Use the arrow keys and digits on a physical keyboard (Backspace/Delete or 0 erases a clue). Duplicate clues are highlighted, and hints and solving are available when the conflicts are corrected. Select **Get hint** to fill and highlight one deduced digit in the current puzzle. You can request further hints, edit any digit, or copy the puzzle including the hints you have received. The solved grid distinguishes the current clues from the calculated solution digits.
 
-Vite proxies `/api/solve` and `/api/generate` to the local API at `127.0.0.1:5080`. If the API is running on a different port, set `SUDOKU_API_PROXY_TARGET` before starting Vite. To try the manual-entry app on a phone connected to the same local network, start Vite with `npm run dev -- --host 0.0.0.0` and open the network URL that Vite prints. The proxy lets the API stay on the computer's loopback address.
+Vite proxies `/api/solve`, `/api/hint` and `/api/generate` to the local API at `127.0.0.1:5080`. If the API is running on a different port, set `SUDOKU_API_PROXY_TARGET` before starting Vite. To try the manual-entry app on a phone connected to the same local network, start Vite with `npm run dev -- --host 0.0.0.0` and open the network URL that Vite prints. The proxy lets the API stay on the computer's loopback address.
 
 ### Scan a printed puzzle
 
 1. Select **Scan puzzle**. Use **Start camera** to see a live preview, **Take photo** to use the device's camera interface, or **Choose image** to select a saved photo.
 2. Capture the entire 9×9 grid. Rotate the photo if necessary and drag the four corners to the outside of the puzzle. Grid detection proposes the corners automatically when possible.
 3. Select **Read puzzle**. OpenCV straightens the image and isolates the cells, and a small printed-digit model reads the clues entirely on the device.
-4. Compare the recognized clues with the rectified photo. Tap the photo to enlarge it. Correct any errors with the keypad, resolve the highlighted uncertain cells and any duplicate clues, then select **Confirm puzzle** and **Solve puzzle**.
+4. Compare the recognized clues with the rectified photo. Tap the photo to enlarge it. Correct any errors with the keypad, resolve the highlighted uncertain cells and any duplicate clues, then select **Confirm puzzle**. Use **Get hint** or **Solve puzzle** on the confirmed grid.
 
 Live browser camera capture requires a secure context (HTTPS or loopback on the same device). The local desktop URL supports live capture if a camera is present. On a phone using Vite's plain HTTP network URL, use the native photo picker/camera or a saved image. The HTTPS AWS deployment will enable live camera capture on supported mobile browsers. The photo stays in the browser and the solver API receives only the confirmed puzzle line.
 
@@ -122,7 +122,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser suite starts the real F# API on port 5081 and the production-built SPA on port 5174. Tests cover manual entry, pasted fixtures, generation, solving, editing, copying, conflicts, API errors, canceled requests, camera permission and stream cleanup, photo recognition, crop adjustment and scan confirmation. It runs in desktop Chromium and a touch-enabled Android phone emulation. A repeatable benchmark checks 20 real labeled Sudoku photographs in desktop Chromium. The existing .NET test suite is run separately with `dotnet test` from the repository root.
+The browser suite starts the real F# API on port 5081 and the production-built SPA on port 5174. Tests cover manual entry, pasted fixtures, generation, successive single-cell hints, solving, editing, copying, conflicts, API errors, canceled requests, camera permission and stream cleanup, photo recognition, crop adjustment and scan confirmation. It runs in desktop Chromium and a touch-enabled Android phone emulation. A repeatable benchmark checks 20 real labeled Sudoku photographs in desktop Chromium. The existing .NET test suite is run separately with `dotnet test` from the repository root.
 
 The production build emits static files under `web/dist/`. To preview that build locally with the default API proxy, run `npm run preview` and open the printed URL. When hosting the SPA, set `VITE_API_BASE_URL` to the deployed API's HTTPS base URL before building, for example:
 

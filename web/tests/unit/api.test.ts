@@ -3,6 +3,7 @@ import { ApiError, createApi } from "../../src/api";
 
 const puzzle = "000260701680070090190004500820100040004602900050003028009300074040050036703018000";
 const solution = "435269781682571493197834562826195347374682915951743628519326874248957136763418259";
+const hint = `4${puzzle.slice(1)}`;
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -28,6 +29,35 @@ describe("Sudoku API client", () => {
       body: JSON.stringify({ puzzle }),
       signal: controller.signal,
     });
+  });
+
+  it("posts the current puzzle to hint and returns one updated digit", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ puzzle: hint }));
+    const controller = new AbortController();
+    const api = createApi("https://example.test/", fetcher);
+
+    expect(await api.hint(puzzle, controller.signal)).toBe(hint);
+    expect(fetcher).toHaveBeenCalledWith("https://example.test/hint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ puzzle }),
+      signal: controller.signal,
+    });
+  });
+
+  it.each([{}, { puzzle }, { puzzle: solution }, { puzzle: `6${puzzle.slice(1)}` }])(
+    "rejects a hint response that does not preserve a valid single placement", async (body) => {
+      const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json(body));
+      await expect(createApi("/api", fetcher).hint(puzzle)).rejects.toMatchObject({ code: "unexpected_response" });
+    },
+  );
+
+  it.each([
+    ["no_hint_available", "No deductive hint is available with the current solving rules."],
+    ["puzzle_already_solved", "The puzzle is already solved."],
+  ])("preserves a structured hint error", async (code, message) => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(json({ error: { code, message } }, 422));
+    await expect(createApi("/api", fetcher).hint(puzzle)).rejects.toMatchObject({ status: 422, code, message });
   });
 
   it.each([{}, null, { puzzle: "12" }, { puzzle: "9".repeat(81) }])("rejects an invalid generated puzzle", async (body) => {

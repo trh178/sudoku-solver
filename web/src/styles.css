@@ -205,6 +205,8 @@ button:focus-visible, textarea:focus-visible, summary:focus-visible {
 .erase-key { font-size: 12px; color: #4e6258; }
 
 .solve-actions { margin-top: 26px; }
+.solve-buttons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; }
+.solve-buttons .button { padding-inline: 8px; }
 .button-primary {
   width: 100%;
   min-height: 50px;
